@@ -1,0 +1,207 @@
+# go-jira3-client
+
+`go-jira3-client` is a Go client for the Jira Cloud REST API v3.
+
+It is designed as a small, transport-focused library:
+
+- explicit configuration through `jira.Config`
+- typed helpers for common Jira resources
+- support for both typed and raw issue search flows
+- no built-in secret sourcing, CLI behavior, or workflow orchestration
+
+## Installation
+
+```sh
+go get go-jira3-client
+```
+
+```go
+import jira "go-jira3-client"
+```
+
+## Quick Start
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"time"
+
+	jira "go-jira3-client"
+)
+
+func main() {
+	client, err := jira.NewClient(jira.Config{
+		BaseURL:    "https://example.atlassian.net",
+		AuthHeader: jira.BasicAuthHeader("me@example.com", "api-token"),
+		Timeout:    30 * time.Second,
+		MaxResults: 100,
+		UserAgent:  "my-app/1.0",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	me, err := client.Myself(context.Background())
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	log.Printf("authenticated as %s", me.DisplayName)
+}
+```
+
+## Configuration
+
+`jira.Config` is the main entry point.
+
+- `BaseURL`: Jira site URL such as `https://example.atlassian.net`
+- `AuthHeader`: full `Authorization` header value
+- `HTTPClient`: optional custom `*http.Client`
+- `Timeout`: default timeout used when `HTTPClient` is nil
+- `UserAgent`: optional user agent override
+- `Headers`: default headers applied to every request
+- `MaxResults`: default page size for paged endpoints
+- `Retries`: retry count for retryable failures
+- `AttachmentAllowHosts`: additional allowed hosts for attachment downloads
+
+For API token authentication:
+
+```go
+auth := jira.BasicAuthHeader("me@example.com", "api-token")
+```
+
+If you already manage authentication elsewhere, you can pass any valid Jira authorization header through `AuthHeader`.
+
+## Common Usage
+
+### Projects and Issue Types
+
+```go
+projects, err := client.ListProjects(ctx)
+issueTypes, err := client.ProjectIssueTypes(ctx, 10000)
+```
+
+Use `SearchProjects` when you want server-side filtering and paging controls.
+
+### Issue Search
+
+Use typed search when the fields you need are modeled by the library:
+
+```go
+res, err := client.SearchIssues(ctx, `project = ENG ORDER BY created DESC`, []string{"summary", "status", "assignee"}, 0, 50)
+```
+
+Use token-based iteration for large searches:
+
+```go
+err := client.SearchIssuesJQLPages(ctx, `project = ENG`, []string{"summary"}, 100, func(issues []jira.Issue) (bool, error) {
+	return true, nil
+})
+```
+
+Use raw search when you need custom fields or unmodeled payloads:
+
+```go
+raw, err := client.SearchRawIssuesJQL(ctx, `project = ENG`, []string{"summary", "customfield_10010"}, 100, "")
+```
+
+### Issue CRUD and Bulk Operations
+
+```go
+created, err := client.CreateIssue(ctx, map[string]any{
+	"fields": map[string]any{
+		"project":   map[string]any{"key": "ENG"},
+		"issuetype": map[string]any{"name": "Task"},
+		"summary":   "New task",
+	},
+})
+
+err = client.EditIssue(ctx, "ENG-123", map[string]any{
+	"fields": map[string]any{"summary": "Updated summary"},
+})
+
+err = client.BulkDeleteIssues(ctx, []string{"ENG-123", "ENG-124"}, false)
+```
+
+### Comments
+
+Build a simple Atlassian Document Format payload with `BuildADFParagraph`:
+
+```go
+comment, err := client.AddComment(ctx, "ENG-123", jira.BuildADFParagraph("hello from Go"))
+```
+
+### Attachments
+
+```go
+attachments, err := client.ListAttachments(ctx, "ENG-123")
+uploaded, err := client.UploadAttachment(ctx, "ENG-123", "report.txt", reader)
+meta, err := client.GetAttachment(ctx, "10001")
+err = client.DownloadAttachment(ctx, meta.Content, writer)
+```
+
+### Transitions
+
+```go
+transitions, err := client.ListTransitions(ctx, "ENG-123")
+err = client.DoTransition(ctx, "ENG-123", "31", nil, nil)
+```
+
+For bulk transition flows, use `BulkTransitionIssues`.
+
+### Agile
+
+```go
+boards, err := client.AgileListBoards(ctx, "scrum", "", "", 0, 50)
+sprints, err := client.AgileListSprints(ctx, 10, "active,future")
+issues, err := client.AgileSprintIssues(ctx, 100, []string{"summary", "status"}, 0, 50)
+```
+
+### Users
+
+```go
+users, err := client.SearchUsers(ctx, "jsmith", 20)
+accountID, err := client.ResolveAccountID(ctx, "jsmith")
+```
+
+## Best Practices
+
+- Set explicit timeouts rather than relying on unlimited request duration.
+- Set `MaxResults` deliberately for your workload so paging behavior is predictable.
+- Inject your own `HTTPClient` when you need custom transports, tracing, proxy behavior, or certificate handling.
+- Do not log `AuthHeader` or other secret-bearing headers.
+- Prefer typed APIs where possible; use `RawIssue` and raw search only when you need custom or currently unmodeled fields.
+- Keep attachment downloads constrained. `DownloadAttachment` validates outbound hosts against the Jira base host plus any configured allowlist entries.
+- Treat retries as a resilience aid, not as a substitute for request shaping or rate-limit handling.
+
+## Library Scope
+
+This module intentionally focuses on Jira API access.
+
+It does not provide:
+
+- token discovery or secret management
+- CLI or terminal behavior
+- progress UI or spinners
+- config file loading
+- application-specific workflow orchestration
+
+Those concerns are usually better handled by the consuming application.
+
+## Documentation
+
+- Package documentation: `go doc go-jira3-client`
+- Runnable example: see [example_test.go](./example_test.go)
+
+## Development
+
+The repository uses local Go caches and a small Makefile-based workflow:
+
+```sh
+make fmt
+make vet
+make test
+```
