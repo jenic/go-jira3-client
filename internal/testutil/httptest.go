@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"go-jira3-client/internal/testhttp"
+	"github.com/jenic/go-jira3-client/internal/testhttp"
 )
 
 // NewServer creates an httptest.Server bound to IPv4 localhost.

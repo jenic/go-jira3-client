@@ -3,7 +3,7 @@ package jira_test
 import (
 	"fmt"
 
-	jira "go-jira3-client"
+	jira "github.com/jenic/go-jira3-client"
 )
 
 func ExampleNewClient() {

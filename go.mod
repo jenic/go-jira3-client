@@ -1,4 +1,4 @@
-module go-jira3-client
+module github.com/jenic/go-jira3-client
 
 go 1.25
 

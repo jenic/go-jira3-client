@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"go-jira3-client/internal/testhttp"
+	"github.com/jenic/go-jira3-client/internal/testhttp"
 )
 
 // Test transport helpers in this file route package tests through an in-memory HTTP registry.

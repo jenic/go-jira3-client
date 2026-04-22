@@ -1,7 +1,7 @@
 # Security Policy
 
-This security policy applies to the go-jira3-client project hosted on GitHub
-and elsewhere.
+This security policy applies to the github.com/jenic/go-jira3-client project
+hosted on GitHub and elsewhere.
 
 ## Supported Versions
 

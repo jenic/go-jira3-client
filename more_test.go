@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
 
-	"go-jira3-client/internal/testutil"
+	"github.com/jenic/go-jira3-client/internal/testutil"
 )
 
 func newTestClient(t *testing.T, handler http.Handler) *Client {
@@ -477,6 +478,70 @@ func TestUserAgent_Override(t *testing.T) {
 	}
 	if gotUA != "custom-UA" {
 		t.Fatalf("ua=%q", gotUA)
+	}
+}
+
+func TestDefaultUserAgent_Format(t *testing.T) {
+	got := defaultUserAgent()
+	want := modulePath + "/" + defaultUserAgentVersion()
+	if got != want {
+		t.Fatalf("defaultUserAgent() = %q, want %q", got, want)
+	}
+	if strings.Contains(got, "(") || strings.Contains(got, ")") {
+		t.Fatalf("defaultUserAgent() should not include runtime suffixes: %q", got)
+	}
+}
+
+func TestModuleVersionFromBuildInfo(t *testing.T) {
+	tests := []struct {
+		name string
+		info *debug.BuildInfo
+		want string
+	}{
+		{
+			name: "nil build info",
+			info: nil,
+			want: "dev",
+		},
+		{
+			name: "main module version",
+			info: &debug.BuildInfo{
+				Main: debug.Module{Path: modulePath, Version: "v1.2.3"},
+			},
+			want: "v1.2.3",
+		},
+		{
+			name: "main module devel",
+			info: &debug.BuildInfo{
+				Main: debug.Module{Path: modulePath, Version: "(devel)"},
+			},
+			want: "dev",
+		},
+		{
+			name: "dependency version",
+			info: &debug.BuildInfo{
+				Main: debug.Module{Path: "example.com/app", Version: "v0.0.1"},
+				Deps: []*debug.Module{
+					{Path: modulePath, Version: "v2.0.0"},
+				},
+			},
+			want: "v2.0.0",
+		},
+		{
+			name: "missing module version",
+			info: &debug.BuildInfo{
+				Main: debug.Module{Path: "example.com/app", Version: "v0.0.1"},
+			},
+			want: "dev",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := moduleVersionFromBuildInfo(tt.info); got != tt.want {
+				t.Fatalf("moduleVersionFromBuildInfo() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

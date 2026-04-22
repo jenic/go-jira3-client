@@ -12,11 +12,11 @@ It is designed as a small, transport-focused library:
 ## Installation
 
 ```sh
-go get go-jira3-client
+go get github.com/jenic/go-jira3-client
 ```
 
 ```go
-import jira "go-jira3-client"
+import jira "github.com/jenic/go-jira3-client"
 ```
 
 ## Quick Start
@@ -29,7 +29,7 @@ import (
 	"log"
 	"time"
 
-	jira "go-jira3-client"
+	jira "github.com/jenic/go-jira3-client"
 )
 
 func main() {
@@ -193,7 +193,7 @@ Those concerns are usually better handled by the consuming application.
 
 ## Documentation
 
-- Package documentation: `go doc go-jira3-client`
+- Package documentation: `go doc github.com/jenic/go-jira3-client`
 - Runnable example: see [example_test.go](./example_test.go)
 
 ## Development

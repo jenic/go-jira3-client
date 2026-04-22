@@ -13,7 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
@@ -67,6 +67,8 @@ type options struct {
 	retries              int
 	attachmentAllowHosts []string
 }
+
+const modulePath = "github.com/jenic/go-jira3-client"
 
 // DefaultHTTPClient returns an HTTP client configured with sane Jira defaults.
 func DefaultHTTPClient(timeout time.Duration, disableHTTP2 bool) *http.Client {
@@ -414,7 +416,38 @@ func (w *capWriter) Write(p []byte) (int, error) {
 
 // defaultUserAgent returns the fallback User-Agent string used by NewClient.
 func defaultUserAgent() string {
-	return fmt.Sprintf("go-jira3-client/dev (%s/%s)", runtime.GOOS, runtime.GOARCH)
+	return modulePath + "/" + defaultUserAgentVersion()
+}
+
+func defaultUserAgentVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "dev"
+	}
+	return moduleVersionFromBuildInfo(info)
+}
+
+func moduleVersionFromBuildInfo(info *debug.BuildInfo) string {
+	if info == nil {
+		return "dev"
+	}
+	if info.Main.Path == modulePath {
+		return normalizeModuleVersion(info.Main.Version)
+	}
+	for _, dep := range info.Deps {
+		if dep != nil && dep.Path == modulePath {
+			return normalizeModuleVersion(dep.Version)
+		}
+	}
+	return "dev"
+}
+
+func normalizeModuleVersion(version string) string {
+	version = strings.TrimSpace(version)
+	if version == "" || version == "(devel)" {
+		return "dev"
+	}
+	return version
 }
 
 // MyselfResponse is the minimal response shape returned by /myself.

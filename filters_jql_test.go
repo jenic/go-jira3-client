@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"go-jira3-client/internal/testutil"
+	"github.com/jenic/go-jira3-client/internal/testutil"
 )
 
 func TestFilters_AndJQLValidate(t *testing.T) {
