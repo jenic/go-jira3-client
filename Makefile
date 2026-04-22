@@ -17,3 +17,11 @@ test: fmt vet
 	@mkdir -p $(LOCAL_GOCACHE) $(LOCAL_GOMODCACHE)
 	$(GOENV) go mod verify
 	$(GOENV) go test $(MOD_FLAG) ./...
+
+gosec:
+	gosec -exclude-dir=.gocache -exclude-dir=.gopath -exclude-dir=.gomodcache -exclude-dir=.git ./...
+	govulncheck -scan module
+
+go-tools:
+	go install github.com/securego/gosec/v2/cmd/gosec@latest
+	go install golang.org/x/vuln/cmd/govulncheck@latest

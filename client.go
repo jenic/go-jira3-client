@@ -238,19 +238,22 @@ func (c *Client) doOnce(ctx context.Context, method, urlStr, urlPath string, bod
 				hdr[k] = v[0]
 			}
 		}
-		for k := range hdr {
+		debugHdr := map[string]string{}
+		for k, v := range hdr {
 			lk := strings.ToLower(k)
 			if lk == "authorization" || lk == "proxy-authorization" || lk == "cookie" {
-				hdr[k] = "REDACTED"
+				debugHdr[k] = "REDACTED"
+				continue
 			}
+			debugHdr[k] = debugPreviewText(v, 512)
 		}
-		fmt.Fprintf(os.Stderr, "[%s] %s %s headers=%v\n", c.debugPrefix(), method, urlStr, hdr)
+		fmt.Fprintf(os.Stderr, "[%s] %s %s headers=%v\n", c.debugPrefix(), debugPreviewText(method, 16), debugPreviewText(urlStr, 1024), debugHdr) // #nosec G705 -- debug stderr output only; request values are escaped and length-limited for safe logging.
 		if debugAtLeast(2) && len(reqPreview) > 0 {
 			pb := reqPreview
 			if len(pb) > 2048 {
 				pb = pb[:2048]
 			}
-			fmt.Fprintf(os.Stderr, "[%s] req body: %s\n", c.debugPrefix(), strings.TrimSpace(string(pb)))
+			fmt.Fprintf(os.Stderr, "[%s] req body: %s\n", c.debugPrefix(), debugPreviewText(string(pb), 2048)) // #nosec G705 -- debug stderr output only; request values are escaped and length-limited for safe logging.
 		}
 	}
 	res, err := c.hc.Do(req) // #nosec G704 -- requests are constrained to configured Jira base_url and profile-controlled paths.
@@ -259,7 +262,7 @@ func (c *Client) doOnce(ctx context.Context, method, urlStr, urlPath string, bod
 	}
 	defer res.Body.Close()
 	if debugEnabled() {
-		fmt.Fprintf(os.Stderr, "[%s] <- %s\n", c.debugPrefix(), res.Status)
+		fmt.Fprintf(os.Stderr, "[%s] <- %s\n", c.debugPrefix(), debugPreviewText(res.Status, 128)) // #nosec G705 -- debug stderr output only; response values are escaped and length-limited for safe logging.
 	}
 	if res.StatusCode >= 300 {
 		b, _ := io.ReadAll(io.LimitReader(res.Body, 4096))
@@ -277,7 +280,7 @@ func (c *Client) doOnce(ctx context.Context, method, urlStr, urlPath string, bod
 		if debugAtLeast(2) {
 			b, _ := io.ReadAll(io.LimitReader(res.Body, 2048))
 			if len(b) > 0 {
-				fmt.Fprintf(os.Stderr, "[%s] body: %s\n", c.debugPrefix(), strings.TrimSpace(string(b)))
+				fmt.Fprintf(os.Stderr, "[%s] body: %s\n", c.debugPrefix(), debugPreviewText(string(b), 2048)) // #nosec G705 -- debug stderr output only; response values are escaped and length-limited for safe logging.
 			}
 		}
 		return nil
@@ -289,7 +292,7 @@ func (c *Client) doOnce(ctx context.Context, method, urlStr, urlPath string, bod
 		dec := json.NewDecoder(tee)
 		err := dec.Decode(v)
 		if len(cap.buf) > 0 {
-			fmt.Fprintf(os.Stderr, "[%s] body: %s\n", c.debugPrefix(), strings.TrimSpace(string(cap.buf)))
+			fmt.Fprintf(os.Stderr, "[%s] body: %s\n", c.debugPrefix(), debugPreviewText(string(cap.buf), 2048)) // #nosec G705 -- debug stderr output only; response values are escaped and length-limited for safe logging.
 		}
 		return err
 	}
@@ -299,6 +302,15 @@ func (c *Client) doOnce(ctx context.Context, method, urlStr, urlPath string, bod
 
 // noOpStop is used when no request lifecycle hook is configured.
 func noOpStop() {}
+
+// debugPreviewText renders untrusted debug content as a bounded ASCII-escaped string.
+func debugPreviewText(s string, limit int) string {
+	s = strings.TrimSpace(s)
+	if limit > 0 && len(s) > limit {
+		s = s[:limit] + "...(truncated)"
+	}
+	return strconv.QuoteToASCII(s)
+}
 
 // debugPrefix returns the logger prefix used in debug output.
 func (c *Client) debugPrefix() string {
