@@ -9,6 +9,12 @@ It is designed as a small, transport-focused library:
 - support for both typed and raw issue search flows
 - no built-in secret sourcing, CLI behavior, or workflow orchestration
 
+**Warning:**
+
+* _This module is "vibe coded" within Codex CLI by OpenAI's gpt-5.4_
+* This module is incomplete. Functionality was only built for portions used by
+  an internal tool.
+
 ## Installation
 
 ```sh
