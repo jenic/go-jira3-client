@@ -1,7 +1,10 @@
 package jira
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
@@ -51,28 +54,61 @@ func (c *Client) ParseJQL(ctx context.Context, jql string) (*JQLParseResult, err
 	body := map[string]any{"queries": []string{jql}}
 	var out struct {
 		// Some responses use queryStrings, others queries; support both
-		QueryStrings []struct {
+		QueryStrings *[]struct {
 			Valid  bool       `json:"valid"`
 			Errors []JQLError `json:"errors"`
 		} `json:"queryStrings"`
-		Queries []struct {
-			Valid  bool       `json:"valid"`
-			Errors []JQLError `json:"errors"`
+		Queries *[]struct {
+			Valid  *bool           `json:"valid,omitempty"`
+			Errors json.RawMessage `json:"errors"`
 		} `json:"queries"`
 	}
 	if err := c.do(ctx, http.MethodPost, "/rest/api/3/jql/parse", nil, toJSONReader(body), &out); err != nil {
 		return nil, err
 	}
-	if len(out.QueryStrings) > 0 {
-		qs := out.QueryStrings[0]
+	if out.QueryStrings != nil {
+		if len(*out.QueryStrings) == 0 {
+			return &JQLParseResult{Valid: false}, nil
+		}
+		qs := (*out.QueryStrings)[0]
 		return &JQLParseResult{Valid: qs.Valid, Errors: qs.Errors}, nil
 	}
-	if len(out.Queries) > 0 {
-		q := out.Queries[0]
-		return &JQLParseResult{Valid: q.Valid, Errors: q.Errors}, nil
+	if out.Queries != nil {
+		if len(*out.Queries) == 0 {
+			return &JQLParseResult{Valid: false}, nil
+		}
+		q := (*out.Queries)[0]
+		errs, err := decodeJQLParseErrors(q.Errors)
+		if err != nil {
+			return nil, err
+		}
+		valid := len(errs) == 0
+		if q.Valid != nil {
+			valid = *q.Valid
+		}
+		return &JQLParseResult{Valid: valid, Errors: errs}, nil
 	}
-	// No entries; treat as invalid with no details
-	return &JQLParseResult{Valid: false}, nil
+	return nil, fmt.Errorf("parse jql: unrecognized response shape")
+}
+
+func decodeJQLParseErrors(raw json.RawMessage) ([]JQLError, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	var messages []string
+	if err := json.Unmarshal(trimmed, &messages); err == nil {
+		errs := make([]JQLError, 0, len(messages))
+		for _, msg := range messages {
+			errs = append(errs, JQLError{Message: msg})
+		}
+		return errs, nil
+	}
+	var errs []JQLError
+	if err := json.Unmarshal(trimmed, &errs); err == nil {
+		return errs, nil
+	}
+	return nil, fmt.Errorf("decode jql parse errors: unsupported JSON value %s", string(trimmed))
 }
 
 // ValidateJQL returns only the validity as a convenience wrapper.
