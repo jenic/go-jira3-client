@@ -29,6 +29,10 @@ publish-check:
 		echo "VERSION is required, for example: make publish VERSION=v0.1.0"; \
 		exit 1; \
 	fi; \
+	if ! command -v git-cliff >/dev/null 2>&1; then \
+		echo "git-cliff is required before publishing."; \
+		exit 1; \
+	fi; \
 	if ! printf '%s\n' "$$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$$'; then \
 		echo "VERSION must be a semantic version tag such as v0.1.0 or v1.2.3-rc.1"; \
 		exit 1; \
@@ -83,7 +87,10 @@ publish: publish-check
 		echo "When ready, run: make publish VERSION=$(VERSION) PUBLISH=1"; \
 		exit 1; \
 	fi
-	@git tag $(VERSION)
+	@tag_message_file="$$(mktemp)"; \
+	trap 'rm -f "$$tag_message_file"' EXIT HUP INT TERM; \
+	git-cliff --unreleased --tag "$(VERSION)" > "$$tag_message_file"; \
+	git tag -s --cleanup=verbatim "$(VERSION)" -F "$$tag_message_file"
 	@git push origin $(VERSION)
 	@module_path="$$(awk '/^module / { print $$2; exit }' go.mod)"; \
 	GOPROXY=proxy.golang.org $(GOENV) go list -m "$$module_path@$(VERSION)"
