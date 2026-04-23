@@ -1,7 +1,9 @@
 package jira
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -27,6 +29,52 @@ type Attachment struct {
 	} `json:"author"`
 	// Content is the direct attachment content URL returned by Jira.
 	Content string `json:"content"`
+}
+
+// UnmarshalJSON accepts Jira attachment metadata where the attachment ID may
+// be serialized as either a JSON string or number.
+func (a *Attachment) UnmarshalJSON(data []byte) error {
+	type attachmentWire struct {
+		ID       json.RawMessage `json:"id"`
+		Filename string          `json:"filename"`
+		Size     int64           `json:"size"`
+		Author   *struct {
+			DisplayName string `json:"displayName"`
+		} `json:"author"`
+		Content string `json:"content"`
+	}
+
+	var wire attachmentWire
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	id, err := decodeAttachmentID(wire.ID)
+	if err != nil {
+		return err
+	}
+	a.ID = id
+	a.Filename = wire.Filename
+	a.Size = wire.Size
+	a.Author = wire.Author
+	a.Content = wire.Content
+	return nil
+}
+
+func decodeAttachmentID(raw json.RawMessage) (string, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return "", nil
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err == nil {
+		return s, nil
+	}
+	var n json.Number
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&n); err == nil {
+		return n.String(), nil
+	}
+	return "", fmt.Errorf("decode attachment id: unsupported JSON value %s", string(raw))
 }
 
 // ListAttachments fetches attachments via issue fields=attachment.

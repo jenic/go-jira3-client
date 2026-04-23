@@ -87,6 +87,33 @@ func TestAttachments_ListUploadDownload(t *testing.T) {
 	}
 }
 
+func TestGetAttachment_AcceptsNumericID(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/rest/api/3/attachment/349383", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id":       349383,
+			"filename": "attach.txt",
+			"size":     17,
+			"content":  "http://" + r.Host + "/download/349383",
+		})
+	})
+	ts := testutil.NewServer(t, mux)
+	defer ts.Close()
+
+	cl, err := NewClient(newTestConfig(ts.URL))
+	if err != nil {
+		t.Fatalf("client: %v", err)
+	}
+
+	meta, err := cl.GetAttachment(context.Background(), "349383")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if meta.ID != "349383" {
+		t.Fatalf("meta.ID = %q, want %q", meta.ID, "349383")
+	}
+}
+
 func TestDownloadAttachment_HostPolicy(t *testing.T) {
 	base := testutil.NewServer(t, http.NewServeMux())
 	defer base.Close()
