@@ -669,7 +669,36 @@ type Issue struct {
 			Name string `json:"name"`
 		} `json:"priority"`
 		Parent *struct {
+			// ID is the parent issue numeric identifier.
+			ID int64 `json:"id,string"`
+			// Key is the parent issue key, such as ENG-122.
 			Key string `json:"key"`
+			// Self is the URL of the parent issue.
+			Self   string `json:"self"`
+			Fields struct {
+				// Summary is the parent issue summary field.
+				Summary string `json:"summary"`
+				// Status is the parent issue workflow status.
+				Status struct {
+					Name           string `json:"name"`
+					StatusCategory struct {
+						Key  string `json:"key"`
+						Name string `json:"name"`
+					} `json:"statusCategory"`
+				} `json:"status"`
+				// IssueType is the parent issue type.
+				IssueType *struct {
+					Name string `json:"name"`
+				} `json:"issuetype"`
+				// Priority is the parent issue priority.
+				Priority *struct {
+					Name string `json:"name"`
+				} `json:"priority"`
+				// Assignee is the parent issue assignee.
+				Assignee *struct {
+					DisplayName string `json:"displayName"`
+				} `json:"assignee"`
+			} `json:"fields"`
 		} `json:"parent"`
 		// Subtasks contains lightweight child issue references when the
 		// "subtasks" field is requested. Each subtask typically includes

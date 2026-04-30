@@ -197,6 +197,18 @@ func TestSearchIssues(t *testing.T) {
 						"summary":  "Do the thing",
 						"status":   map[string]any{"name": "To Do"},
 						"assignee": map[string]any{"displayName": "Jane"},
+						"parent": map[string]any{
+							"id":   "10009",
+							"key":  "ABC-0",
+							"self": "https://example.atlassian.net/rest/api/3/issue/10009",
+							"fields": map[string]any{
+								"summary":   "Parent thing",
+								"status":    map[string]any{"name": "In Progress", "statusCategory": map[string]any{"key": "indeterminate", "name": "In Progress"}},
+								"issuetype": map[string]any{"name": "Story"},
+								"priority":  map[string]any{"name": "High"},
+								"assignee":  map[string]any{"displayName": "Alex"},
+							},
+						},
 					},
 				},
 			},
@@ -215,6 +227,25 @@ func TestSearchIssues(t *testing.T) {
 	}
 	if len(res.Issues) != 1 || res.Issues[0].Key != "ABC-1" {
 		t.Fatalf("issues=%v", res.Issues)
+	}
+	parent := res.Issues[0].Fields.Parent
+	if parent == nil || parent.ID != 10009 || parent.Key != "ABC-0" || parent.Self != "https://example.atlassian.net/rest/api/3/issue/10009" {
+		t.Fatalf("parent=%v", parent)
+	}
+	if parent.Fields.Summary != "Parent thing" || parent.Fields.Status.Name != "In Progress" {
+		t.Fatalf("parent fields=%v", parent.Fields)
+	}
+	if parent.Fields.Status.StatusCategory.Key != "indeterminate" || parent.Fields.Status.StatusCategory.Name != "In Progress" {
+		t.Fatalf("parent status category=%v", parent.Fields.Status.StatusCategory)
+	}
+	if parent.Fields.IssueType == nil || parent.Fields.IssueType.Name != "Story" {
+		t.Fatalf("parent issue type=%v", parent.Fields.IssueType)
+	}
+	if parent.Fields.Priority == nil || parent.Fields.Priority.Name != "High" {
+		t.Fatalf("parent priority=%v", parent.Fields.Priority)
+	}
+	if parent.Fields.Assignee == nil || parent.Fields.Assignee.DisplayName != "Alex" {
+		t.Fatalf("parent=%v", parent)
 	}
 }
 
