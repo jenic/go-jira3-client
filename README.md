@@ -164,6 +164,9 @@ For bulk transition flows, use `BulkTransitionIssues`.
 boards, err := client.AgileListBoards(ctx, "scrum", "", "", 0, 50)
 sprints, err := client.AgileListSprints(ctx, 10, "active,future")
 issues, err := client.AgileSprintIssues(ctx, 100, []string{"summary", "status"}, 0, 50)
+estimation, err := client.AgileBoardEstimation(ctx, 10)
+issueEstimate, err := client.AgileIssueEstimation(ctx, 10, "ENG-123")
+updatedEstimate, err := client.AgileUpdateIssueEstimation(ctx, 10, "ENG-123", "8.0")
 ```
 
 ### Users
