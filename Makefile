@@ -18,6 +18,9 @@ vet:
 	@mkdir -p $(LOCAL_GOCACHE) $(LOCAL_GOMODCACHE)
 	$(GOENV) go vet $(MOD_FLAG) ./...
 
+pin-actions:
+	@pinact run --update --verify-comment
+
 test: fmt vet
 	@mkdir -p $(LOCAL_GOCACHE) $(LOCAL_GOMODCACHE)
 	$(GOENV) go mod verify
@@ -31,6 +34,10 @@ publish-check:
 	fi; \
 	if ! command -v git-cliff >/dev/null 2>&1; then \
 		echo "git-cliff is required before publishing."; \
+		exit 1; \
+	fi; \
+	if ! command -v pinact >/dev/null 2>&1; then \
+		echo "pinact is required before publishing."; \
 		exit 1; \
 	fi; \
 	if ! printf '%s\n' "$$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$$'; then \
@@ -79,9 +86,7 @@ publish-check:
 			;; \
 	esac
 
-publish: publish-check
-	$(MAKE) tidy
-	$(MAKE) test
+publish: publish-check pin-actions tidy test
 	@if [ "$(PUBLISH)" != "1" ]; then \
 		echo "Preflight complete. Refusing to tag or publish without PUBLISH=1."; \
 		echo "When ready, run: make publish VERSION=$(VERSION) PUBLISH=1"; \
@@ -102,3 +107,4 @@ gosec:
 go-tools:
 	go install github.com/securego/gosec/v2/cmd/gosec@latest
 	go install golang.org/x/vuln/cmd/govulncheck@latest
+	go install github.com/suzuki-shunsuke/pinact/v4/cmd/pinact@latest
