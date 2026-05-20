@@ -169,6 +169,24 @@ issueEstimate, err := client.AgileIssueEstimation(ctx, 10, "ENG-123")
 updatedEstimate, err := client.AgileUpdateIssueEstimation(ctx, 10, "ENG-123", "8.0")
 ```
 
+### Administrative APIs
+
+Administrative Jira APIs are exposed as thin wrappers. Stable path and query
+parameters are typed, while broad Jira request bodies use `map[string]any` so
+callers can pass the exact payload described by Atlassian's REST API docs.
+
+```go
+filters, err := client.SearchFilters(ctx, jira.FilterSearchParams{FilterName: "team"})
+dashboard, err := client.CreateDashboard(ctx, map[string]any{"name": "Team"})
+err = client.SetIssueProperty(ctx, "ENG-123", "sync", map[string]any{"source": "tool"})
+schemes, err := client.ListIssueTypeSchemes(ctx, 0, 50, nil)
+```
+
+This package includes wrappers for dashboards, filters and sharing, worklog
+properties, issue properties, votes, remote links, changelogs, edit metadata,
+permission schemes, issue security schemes, field configurations, custom field
+contexts and options, issue type schemes, and issue type screen schemes.
+
 ### Users
 
 ```go

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strconv"
 )
 
 // Filter and JQL helpers in this file cover saved filters and parser endpoints.
@@ -17,6 +19,37 @@ type Filter struct {
 	JQL  string `json:"jql"`
 }
 
+// FilterColumn represents a configured saved-filter column.
+type FilterColumn map[string]any
+
+// FilterSearchParams contains optional filters for saved-filter search.
+type FilterSearchParams struct {
+	// FilterName filters by filter name.
+	FilterName string
+	// AccountID filters by owner account ID.
+	AccountID string
+	// Owner filters by owner name when Jira supports it.
+	Owner string
+	// GroupName filters by share group name.
+	GroupName string
+	// GroupID filters by share group ID.
+	GroupID string
+	// ProjectID filters by shared project ID.
+	ProjectID string
+	// ID filters by filter IDs.
+	ID []string
+	// OrderBy requests Jira server-side ordering.
+	OrderBy string
+	// Expand requests expanded response sections.
+	Expand string
+	// OverrideSharePermissions requests permission override where Jira allows it.
+	OverrideSharePermissions bool
+	// StartAt is the first result offset.
+	StartAt int
+	// MaxResults is the requested page size.
+	MaxResults int
+}
+
 // ListMyFilters returns the current user's filters.
 func (c *Client) ListMyFilters(ctx context.Context) ([]Filter, error) {
 	var out []Filter
@@ -26,6 +59,65 @@ func (c *Client) ListMyFilters(ctx context.Context) ([]Filter, error) {
 	return out, nil
 }
 
+// ListFavouriteFilters returns the current user's favorite filters.
+func (c *Client) ListFavouriteFilters(ctx context.Context, expand string) ([]Filter, error) {
+	q := url.Values{}
+	if expand != "" {
+		q.Set("expand", expand)
+	}
+	var out []Filter
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/favourite", q, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SearchFilters searches saved filters.
+func (c *Client) SearchFilters(ctx context.Context, p FilterSearchParams) (*Page[Filter], error) {
+	q := url.Values{}
+	if p.FilterName != "" {
+		q.Set("filterName", p.FilterName)
+	}
+	if p.AccountID != "" {
+		q.Set("accountId", p.AccountID)
+	}
+	if p.Owner != "" {
+		q.Set("owner", p.Owner)
+	}
+	if p.GroupName != "" {
+		q.Set("groupname", p.GroupName)
+	}
+	if p.GroupID != "" {
+		q.Set("groupId", p.GroupID)
+	}
+	if p.ProjectID != "" {
+		q.Set("projectId", p.ProjectID)
+	}
+	for _, id := range p.ID {
+		q.Add("id", id)
+	}
+	if p.OrderBy != "" {
+		q.Set("orderBy", p.OrderBy)
+	}
+	if p.Expand != "" {
+		q.Set("expand", p.Expand)
+	}
+	if p.OverrideSharePermissions {
+		q.Set("overrideSharePermissions", "true")
+	}
+	if p.StartAt > 0 {
+		q.Set("startAt", strconv.Itoa(p.StartAt))
+	}
+	if p.MaxResults > 0 {
+		q.Set("maxResults", strconv.Itoa(p.MaxResults))
+	}
+	var out Page[Filter]
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/search", q, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // GetFilter fetches a filter by id.
 func (c *Client) GetFilter(ctx context.Context, id string) (*Filter, error) {
 	var out Filter
@@ -33,6 +125,150 @@ func (c *Client) GetFilter(ctx context.Context, id string) (*Filter, error) {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// CreateFilter creates a saved filter.
+func (c *Client) CreateFilter(ctx context.Context, payload map[string]any, expand string, overrideSharePermissions bool) (*Filter, error) {
+	q := url.Values{}
+	if expand != "" {
+		q.Set("expand", expand)
+	}
+	if overrideSharePermissions {
+		q.Set("overrideSharePermissions", "true")
+	}
+	var out Filter
+	if err := c.do(ctx, http.MethodPost, "/rest/api/3/filter", q, toJSONReader(payload), &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UpdateFilter updates a saved filter.
+func (c *Client) UpdateFilter(ctx context.Context, id string, payload map[string]any, expand string, overrideSharePermissions bool) (*Filter, error) {
+	q := url.Values{}
+	if expand != "" {
+		q.Set("expand", expand)
+	}
+	if overrideSharePermissions {
+		q.Set("overrideSharePermissions", "true")
+	}
+	var out Filter
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+id, q, toJSONReader(payload), &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DeleteFilter deletes a saved filter.
+func (c *Client) DeleteFilter(ctx context.Context, id string) error {
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+id, nil, nil, nil)
+}
+
+// SetFilterFavourite marks a filter as a favorite.
+func (c *Client) SetFilterFavourite(ctx context.Context, id string, expand string) (*Filter, error) {
+	q := url.Values{}
+	if expand != "" {
+		q.Set("expand", expand)
+	}
+	var out Filter
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+id+"/favourite", q, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DeleteFilterFavourite removes a filter from favorites.
+func (c *Client) DeleteFilterFavourite(ctx context.Context, id string, expand string) (*Filter, error) {
+	q := url.Values{}
+	if expand != "" {
+		q.Set("expand", expand)
+	}
+	var out Filter
+	if err := c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+id+"/favourite", q, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ChangeFilterOwner changes the owner of a saved filter.
+func (c *Client) ChangeFilterOwner(ctx context.Context, id, accountID string) (*Filter, error) {
+	q := url.Values{}
+	q.Set("accountId", accountID)
+	var out Filter
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+id+"/owner", q, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetFilterColumns returns the configured columns for a filter.
+func (c *Client) GetFilterColumns(ctx context.Context, id string) ([]FilterColumn, error) {
+	var out []FilterColumn
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+id+"/columns", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetFilterColumns sets the configured columns for a filter.
+func (c *Client) SetFilterColumns(ctx context.Context, id string, columns []string) error {
+	body := map[string]any{"columns": columns}
+	return c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+id+"/columns", nil, toJSONReader(body), nil)
+}
+
+// ResetFilterColumns resets a filter's columns to defaults.
+func (c *Client) ResetFilterColumns(ctx context.Context, id string) error {
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+id+"/columns", nil, nil, nil)
+}
+
+// GetDefaultShareScope fetches the default filter share scope.
+func (c *Client) GetDefaultShareScope(ctx context.Context) (map[string]any, error) {
+	var out map[string]any
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/defaultShareScope", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDefaultShareScope updates the default filter share scope.
+func (c *Client) SetDefaultShareScope(ctx context.Context, payload map[string]any) (map[string]any, error) {
+	var out map[string]any
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/defaultShareScope", nil, toJSONReader(payload), &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListFilterSharePermissions lists share permissions for a filter.
+func (c *Client) ListFilterSharePermissions(ctx context.Context, id string) ([]FilterSharePermission, error) {
+	var out []FilterSharePermission
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+id+"/permission", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetFilterSharePermission fetches one filter share permission.
+func (c *Client) GetFilterSharePermission(ctx context.Context, id, permissionID string) (*FilterSharePermission, error) {
+	var out FilterSharePermission
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+id+"/permission/"+permissionID, nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// AddFilterSharePermission adds a share permission to a filter.
+func (c *Client) AddFilterSharePermission(ctx context.Context, id string, payload map[string]any) (*FilterSharePermission, error) {
+	var out FilterSharePermission
+	if err := c.do(ctx, http.MethodPost, "/rest/api/3/filter/"+id+"/permission", nil, toJSONReader(payload), &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DeleteFilterSharePermission deletes one filter share permission.
+func (c *Client) DeleteFilterSharePermission(ctx context.Context, id, permissionID string) error {
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+id+"/permission/"+permissionID, nil, nil, nil)
 }
 
 // JQLParseResult summarizes the first query's validity and any parse errors.

@@ -154,3 +154,11 @@ func toJSONReader(m map[string]any) *strings.Reader {
 	b, _ := json.Marshal(m)
 	return strings.NewReader(string(b))
 }
+
+func toJSONValueReader(v any) *strings.Reader {
+	if v == nil {
+		return nil
+	}
+	b, _ := json.Marshal(v)
+	return strings.NewReader(string(b))
+}
