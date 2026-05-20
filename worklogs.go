@@ -44,7 +44,7 @@ type WorklogList struct {
 // ListWorklogs returns a [WorklogList] page for an issue.
 func (c *Client) ListWorklogs(ctx context.Context, idOrKey string) (*WorklogList, error) {
 	var out WorklogList
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey+"/worklog", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -60,7 +60,7 @@ func (c *Client) ListWorklogsPage(ctx context.Context, idOrKey string, startAt, 
 		q.Set("maxResults", strconv.Itoa(maxResults))
 	}
 	var out WorklogList
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey+"/worklog", q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog", q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -69,7 +69,7 @@ func (c *Client) ListWorklogsPage(ctx context.Context, idOrKey string, startAt, 
 // GetWorklog fetches a single worklog entry from an issue.
 func (c *Client) GetWorklog(ctx context.Context, idOrKey, worklogID string) (*Worklog, error) {
 	var out Worklog
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey+"/worklog/"+worklogID, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog/"+c.pathSegment(worklogID), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -85,7 +85,7 @@ func (c *Client) AddWorklog(ctx context.Context, idOrKey string, timeSpentSecond
 		body["comment"] = adfComment
 	}
 	var out Worklog
-	if err := c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+idOrKey+"/worklog", nil, toJSONReader(body), &out); err != nil {
+	if err := c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog", nil, toJSONReader(body), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -94,7 +94,7 @@ func (c *Client) AddWorklog(ctx context.Context, idOrKey string, timeSpentSecond
 // UpdateWorklog updates a worklog entry on an issue.
 func (c *Client) UpdateWorklog(ctx context.Context, idOrKey, worklogID string, payload map[string]any) (*Worklog, error) {
 	var out Worklog
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issue/"+idOrKey+"/worklog/"+worklogID, nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog/"+c.pathSegment(worklogID), nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -102,17 +102,17 @@ func (c *Client) UpdateWorklog(ctx context.Context, idOrKey, worklogID string, p
 
 // DeleteWorklog removes a worklog entry from an issue.
 func (c *Client) DeleteWorklog(ctx context.Context, idOrKey, worklogID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+idOrKey+"/worklog/"+worklogID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog/"+c.pathSegment(worklogID), nil, nil, nil)
 }
 
 // BulkDeleteWorklogs removes multiple worklogs from an issue.
 func (c *Client) BulkDeleteWorklogs(ctx context.Context, idOrKey string, payload map[string]any) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+idOrKey+"/worklog", nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog", nil, toJSONReader(payload), nil)
 }
 
 // MoveWorklogs moves worklogs from one issue to another using Jira's bulk move endpoint.
 func (c *Client) MoveWorklogs(ctx context.Context, idOrKey string, payload map[string]any) error {
-	return c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+idOrKey+"/worklog/move", nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog/move", nil, toJSONReader(payload), nil)
 }
 
 // ListUpdatedWorklogs returns worklog IDs updated since the supplied timestamp.
@@ -161,7 +161,7 @@ func (c *Client) GetWorklogsByIDs(ctx context.Context, ids []int64, expand strin
 // ListWorklogPropertyKeys lists property keys for a worklog.
 func (c *Client) ListWorklogPropertyKeys(ctx context.Context, idOrKey, worklogID string) (*PropertyKeys, error) {
 	var out PropertyKeys
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey+"/worklog/"+worklogID+"/properties", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog/"+c.pathSegment(worklogID)+"/properties", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -170,7 +170,7 @@ func (c *Client) ListWorklogPropertyKeys(ctx context.Context, idOrKey, worklogID
 // GetWorklogProperty fetches a worklog property by key.
 func (c *Client) GetWorklogProperty(ctx context.Context, idOrKey, worklogID, propertyKey string) (*EntityProperty, error) {
 	var out EntityProperty
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey+"/worklog/"+worklogID+"/properties/"+propertyKey, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog/"+c.pathSegment(worklogID)+"/properties/"+c.pathSegment(propertyKey), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -178,10 +178,10 @@ func (c *Client) GetWorklogProperty(ctx context.Context, idOrKey, worklogID, pro
 
 // SetWorklogProperty sets a worklog property value.
 func (c *Client) SetWorklogProperty(ctx context.Context, idOrKey, worklogID, propertyKey string, value any) error {
-	return c.do(ctx, http.MethodPut, "/rest/api/3/issue/"+idOrKey+"/worklog/"+worklogID+"/properties/"+propertyKey, nil, toJSONValueReader(value), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog/"+c.pathSegment(worklogID)+"/properties/"+c.pathSegment(propertyKey), nil, toJSONValueReader(value), nil)
 }
 
 // DeleteWorklogProperty removes a worklog property.
 func (c *Client) DeleteWorklogProperty(ctx context.Context, idOrKey, worklogID, propertyKey string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+idOrKey+"/worklog/"+worklogID+"/properties/"+propertyKey, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/worklog/"+c.pathSegment(worklogID)+"/properties/"+c.pathSegment(propertyKey), nil, nil, nil)
 }

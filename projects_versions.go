@@ -3,7 +3,6 @@ package jira
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"strconv"
 )
 
@@ -26,7 +25,7 @@ type Version struct {
 // ListVersions returns versions for a project.
 func (c *Client) ListVersions(ctx context.Context, projectIdOrKey string) ([]Version, error) {
 	var out []Version
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/project/"+url.PathEscape(projectIdOrKey)+"/versions", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/project/"+c.pathSegment(projectIdOrKey)+"/versions", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -45,7 +44,7 @@ func (c *Client) CreateVersion(ctx context.Context, name string, projectID int64
 // UpdateVersion updates a version's fields by id.
 func (c *Client) UpdateVersion(ctx context.Context, id string, fields map[string]any) (*Version, error) {
 	var out Version
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/version/"+url.PathEscape(id), nil, toJSONReader(fields), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/version/"+c.pathSegment(id), nil, toJSONReader(fields), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

@@ -57,7 +57,7 @@ func (c *Client) SearchIssueSecuritySchemes(ctx context.Context, p IssueSecurity
 // GetIssueSecurityScheme fetches one issue security scheme.
 func (c *Client) GetIssueSecurityScheme(ctx context.Context, id string) (*IssueSecurityScheme, error) {
 	var out IssueSecurityScheme
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issuesecurityschemes/"+id, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(id), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -75,7 +75,7 @@ func (c *Client) CreateIssueSecurityScheme(ctx context.Context, payload map[stri
 // UpdateIssueSecurityScheme updates an issue security scheme.
 func (c *Client) UpdateIssueSecurityScheme(ctx context.Context, id string, payload map[string]any) (*IssueSecurityScheme, error) {
 	var out IssueSecurityScheme
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuesecurityschemes/"+id, nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(id), nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -83,7 +83,7 @@ func (c *Client) UpdateIssueSecurityScheme(ctx context.Context, id string, paylo
 
 // DeleteIssueSecurityScheme deletes an issue security scheme.
 func (c *Client) DeleteIssueSecurityScheme(ctx context.Context, schemeID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuesecurityschemes/"+schemeID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(schemeID), nil, nil, nil)
 }
 
 // ListSecurityLevels lists issue security levels.
@@ -98,7 +98,7 @@ func (c *Client) ListSecurityLevels(ctx context.Context, p IssueSecuritySearchPa
 // GetIssueSecurityLevel fetches an issue security level.
 func (c *Client) GetIssueSecurityLevel(ctx context.Context, id string) (*IssueSecurityLevel, error) {
 	var out IssueSecurityLevel
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/securitylevel/"+id, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/securitylevel/"+c.pathSegment(id), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -123,7 +123,7 @@ func (c *Client) ListIssueSecuritySchemeMembers(ctx context.Context, issueSecuri
 		q.Set("maxResults", strconv.Itoa(maxResults))
 	}
 	var out Page[IssueSecurityLevelMember]
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issuesecurityschemes/"+issueSecuritySchemeID+"/members", q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(issueSecuritySchemeID)+"/members", q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -151,7 +151,7 @@ func (c *Client) AssociateIssueSecuritySchemesToProjects(ctx context.Context, pa
 // AddSecurityLevel adds issue security levels to a scheme.
 func (c *Client) AddSecurityLevel(ctx context.Context, schemeID string, payload map[string]any) (*IssueSecurityLevel, error) {
 	var out IssueSecurityLevel
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuesecurityschemes/"+schemeID+"/level", nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(schemeID)+"/level", nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -160,7 +160,7 @@ func (c *Client) AddSecurityLevel(ctx context.Context, schemeID string, payload 
 // UpdateSecurityLevel updates an issue security level.
 func (c *Client) UpdateSecurityLevel(ctx context.Context, schemeID, levelID string, payload map[string]any) (*IssueSecurityLevel, error) {
 	var out IssueSecurityLevel
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuesecurityschemes/"+schemeID+"/level/"+levelID, nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(schemeID)+"/level/"+c.pathSegment(levelID), nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -172,15 +172,15 @@ func (c *Client) RemoveSecurityLevel(ctx context.Context, schemeID, levelID stri
 	if replaceWith != "" {
 		q.Set("replaceWith", replaceWith)
 	}
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuesecurityschemes/"+schemeID+"/level/"+levelID, q, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(schemeID)+"/level/"+c.pathSegment(levelID), q, nil, nil)
 }
 
 // AddSecurityLevelMembers adds members to an issue security level.
 func (c *Client) AddSecurityLevelMembers(ctx context.Context, schemeID, levelID string, payload map[string]any) error {
-	return c.do(ctx, http.MethodPut, "/rest/api/3/issuesecurityschemes/"+schemeID+"/level/"+levelID+"/member", nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(schemeID)+"/level/"+c.pathSegment(levelID)+"/member", nil, toJSONReader(payload), nil)
 }
 
 // RemoveSecurityLevelMember removes a member from an issue security level.
 func (c *Client) RemoveSecurityLevelMember(ctx context.Context, schemeID, levelID, memberID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuesecurityschemes/"+schemeID+"/level/"+levelID+"/member/"+memberID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuesecurityschemes/"+c.pathSegment(schemeID)+"/level/"+c.pathSegment(levelID)+"/member/"+c.pathSegment(memberID), nil, nil, nil)
 }

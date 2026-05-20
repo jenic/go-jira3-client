@@ -10,6 +10,10 @@ import (
 
 // ValidateOutboundURL validates an outbound URL against same-host and allowlist policy.
 func ValidateOutboundURL(rawURL, baseURL string, allowHosts []string) (*url.URL, error) {
+	return validateOutboundURL(rawURL, baseURL, allowHosts, false)
+}
+
+func validateOutboundURL(rawURL, baseURL string, allowHosts []string, allowInsecure bool) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil {
 		return nil, fmt.Errorf("invalid URL %q: %w", rawURL, err)
@@ -23,11 +27,16 @@ func ValidateOutboundURL(rawURL, baseURL string, allowHosts []string) (*url.URL,
 
 	targetHost := strings.ToLower(strings.TrimSpace(u.Hostname()))
 	baseHost := ""
+	baseScheme := ""
 	if strings.TrimSpace(baseURL) != "" {
 		bu, berr := url.Parse(strings.TrimSpace(baseURL))
 		if berr == nil {
 			baseHost = strings.ToLower(strings.TrimSpace(bu.Hostname()))
+			baseScheme = strings.ToLower(strings.TrimSpace(bu.Scheme))
 		}
+	}
+	if !allowInsecure && baseScheme == "https" && u.Scheme == "http" {
+		return nil, fmt.Errorf("insecure URL scheme %q is not allowed for HTTPS base URL", u.Scheme)
 	}
 
 	normalized := normalizeHostAllowlist(allowHosts)

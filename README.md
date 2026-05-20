@@ -72,6 +72,8 @@ func main() {
 - `MaxResults`: default page size for paged endpoints
 - `Retries`: retry count for retryable failures
 - `AttachmentAllowHosts`: additional allowed hosts for attachment downloads
+- `UnsafeAllowRawPathSegments`: opt out of default escaping for caller-supplied URL path segments
+- `AllowInsecureAttachmentDownloads`: opt out of HTTPS-to-HTTP downgrade blocking for attachment downloads
 
 For API token authentication:
 
@@ -80,6 +82,20 @@ auth := jira.BasicAuthHeader("me@example.com", "api-token")
 ```
 
 If you already manage authentication elsewhere, you can pass any valid Jira authorization header through `AuthHeader`.
+
+## Security Defaults
+
+The client escapes caller-supplied path segments before building Jira request
+URLs. This keeps values such as issue keys, property keys, and attachment IDs
+inside their intended endpoint path segment. If a legacy integration
+intentionally depends on raw slash-bearing path values, set
+`UnsafeAllowRawPathSegments`.
+
+Attachment downloads are limited to the Jira host by default, plus any hosts in
+`AttachmentAllowHosts`. When `BaseURL` uses HTTPS, the client also rejects HTTP
+attachment URLs before sending `Authorization`. Set
+`AllowInsecureAttachmentDownloads` only for environments that intentionally use
+HTTP attachment content URLs.
 
 ## Common Usage
 

@@ -13,5 +13,5 @@ func (c *Client) SetAssignee(ctx context.Context, idOrKey, accountId string) err
 	if accountId != "" {
 		body["accountId"] = accountId
 	}
-	return c.do(ctx, http.MethodPut, "/rest/api/3/issue/"+idOrKey+"/assignee", nil, toJSONReader(body), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/assignee", nil, toJSONReader(body), nil)
 }

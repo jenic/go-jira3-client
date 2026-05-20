@@ -30,7 +30,7 @@ func (c *Client) CreateIssueTypeScheme(ctx context.Context, payload map[string]a
 // UpdateIssueTypeScheme updates an issue type scheme.
 func (c *Client) UpdateIssueTypeScheme(ctx context.Context, schemeID string, payload map[string]any) (*IssueTypeScheme, error) {
 	var out IssueTypeScheme
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescheme/"+schemeID, nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescheme/"+c.pathSegment(schemeID), nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -38,7 +38,7 @@ func (c *Client) UpdateIssueTypeScheme(ctx context.Context, schemeID string, pay
 
 // DeleteIssueTypeScheme deletes an issue type scheme.
 func (c *Client) DeleteIssueTypeScheme(ctx context.Context, schemeID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuetypescheme/"+schemeID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuetypescheme/"+c.pathSegment(schemeID), nil, nil, nil)
 }
 
 // ListIssueTypeSchemeMappings lists issue type scheme mappings.
@@ -74,17 +74,17 @@ func (c *Client) AssignIssueTypeSchemeToProject(ctx context.Context, payload map
 
 // AddIssueTypesToIssueTypeScheme adds issue types to an issue type scheme.
 func (c *Client) AddIssueTypesToIssueTypeScheme(ctx context.Context, schemeID string, payload map[string]any) error {
-	return c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescheme/"+schemeID+"/issuetype", nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescheme/"+c.pathSegment(schemeID)+"/issuetype", nil, toJSONReader(payload), nil)
 }
 
 // MoveIssueTypesInIssueTypeScheme changes issue type order in an issue type scheme.
 func (c *Client) MoveIssueTypesInIssueTypeScheme(ctx context.Context, schemeID string, payload map[string]any) error {
-	return c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescheme/"+schemeID+"/issuetype/move", nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescheme/"+c.pathSegment(schemeID)+"/issuetype/move", nil, toJSONReader(payload), nil)
 }
 
 // RemoveIssueTypeFromIssueTypeScheme removes an issue type from an issue type scheme.
 func (c *Client) RemoveIssueTypeFromIssueTypeScheme(ctx context.Context, schemeID, issueTypeID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuetypescheme/"+schemeID+"/issuetype/"+issueTypeID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuetypescheme/"+c.pathSegment(schemeID)+"/issuetype/"+c.pathSegment(issueTypeID), nil, nil, nil)
 }
 
 // ListIssueTypeScreenSchemes lists issue type screen schemes.
@@ -112,7 +112,7 @@ func (c *Client) CreateIssueTypeScreenScheme(ctx context.Context, payload map[st
 // UpdateIssueTypeScreenScheme updates an issue type screen scheme.
 func (c *Client) UpdateIssueTypeScreenScheme(ctx context.Context, schemeID string, payload map[string]any) (*IssueTypeScreenScheme, error) {
 	var out IssueTypeScreenScheme
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescreenscheme/"+schemeID, nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescreenscheme/"+c.pathSegment(schemeID), nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -120,7 +120,7 @@ func (c *Client) UpdateIssueTypeScreenScheme(ctx context.Context, schemeID strin
 
 // DeleteIssueTypeScreenScheme deletes an issue type screen scheme.
 func (c *Client) DeleteIssueTypeScreenScheme(ctx context.Context, schemeID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuetypescreenscheme/"+schemeID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issuetypescreenscheme/"+c.pathSegment(schemeID), nil, nil, nil)
 }
 
 // ListIssueTypeScreenSchemeMappings lists issue type screen scheme mappings.
@@ -156,7 +156,7 @@ func (c *Client) ListProjectsForIssueTypeScreenScheme(ctx context.Context, schem
 		q.Set("query", query)
 	}
 	var out Page[Project]
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issuetypescreenscheme/"+schemeID+"/project", q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issuetypescreenscheme/"+c.pathSegment(schemeID)+"/project", q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -169,15 +169,15 @@ func (c *Client) AssignIssueTypeScreenSchemeToProject(ctx context.Context, paylo
 
 // AppendIssueTypeScreenSchemeMappings appends mappings to an issue type screen scheme.
 func (c *Client) AppendIssueTypeScreenSchemeMappings(ctx context.Context, schemeID string, payload map[string]any) error {
-	return c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescreenscheme/"+schemeID+"/mapping", nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescreenscheme/"+c.pathSegment(schemeID)+"/mapping", nil, toJSONReader(payload), nil)
 }
 
 // UpdateIssueTypeScreenSchemeDefault updates the default screen scheme for an issue type screen scheme.
 func (c *Client) UpdateIssueTypeScreenSchemeDefault(ctx context.Context, schemeID string, payload map[string]any) error {
-	return c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescreenscheme/"+schemeID+"/mapping/default", nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/issuetypescreenscheme/"+c.pathSegment(schemeID)+"/mapping/default", nil, toJSONReader(payload), nil)
 }
 
 // RemoveIssueTypeScreenSchemeMappings removes mappings from an issue type screen scheme.
 func (c *Client) RemoveIssueTypeScreenSchemeMappings(ctx context.Context, schemeID string, payload map[string]any) error {
-	return c.do(ctx, http.MethodPost, "/rest/api/3/issuetypescreenscheme/"+schemeID+"/mapping/remove", nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodPost, "/rest/api/3/issuetypescreenscheme/"+c.pathSegment(schemeID)+"/mapping/remove", nil, toJSONReader(payload), nil)
 }

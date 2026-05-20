@@ -121,7 +121,7 @@ func (c *Client) SearchFilters(ctx context.Context, p FilterSearchParams) (*Page
 // GetFilter fetches a filter by id.
 func (c *Client) GetFilter(ctx context.Context, id string) (*Filter, error) {
 	var out Filter
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+id, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+c.pathSegment(id), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -153,7 +153,7 @@ func (c *Client) UpdateFilter(ctx context.Context, id string, payload map[string
 		q.Set("overrideSharePermissions", "true")
 	}
 	var out Filter
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+id, q, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+c.pathSegment(id), q, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -161,7 +161,7 @@ func (c *Client) UpdateFilter(ctx context.Context, id string, payload map[string
 
 // DeleteFilter deletes a saved filter.
 func (c *Client) DeleteFilter(ctx context.Context, id string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+id, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+c.pathSegment(id), nil, nil, nil)
 }
 
 // SetFilterFavourite marks a filter as a favorite.
@@ -171,7 +171,7 @@ func (c *Client) SetFilterFavourite(ctx context.Context, id string, expand strin
 		q.Set("expand", expand)
 	}
 	var out Filter
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+id+"/favourite", q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+c.pathSegment(id)+"/favourite", q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -184,7 +184,7 @@ func (c *Client) DeleteFilterFavourite(ctx context.Context, id string, expand st
 		q.Set("expand", expand)
 	}
 	var out Filter
-	if err := c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+id+"/favourite", q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+c.pathSegment(id)+"/favourite", q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -195,7 +195,7 @@ func (c *Client) ChangeFilterOwner(ctx context.Context, id, accountID string) (*
 	q := url.Values{}
 	q.Set("accountId", accountID)
 	var out Filter
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+id+"/owner", q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+c.pathSegment(id)+"/owner", q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -204,7 +204,7 @@ func (c *Client) ChangeFilterOwner(ctx context.Context, id, accountID string) (*
 // GetFilterColumns returns the configured columns for a filter.
 func (c *Client) GetFilterColumns(ctx context.Context, id string) ([]FilterColumn, error) {
 	var out []FilterColumn
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+id+"/columns", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+c.pathSegment(id)+"/columns", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -213,12 +213,12 @@ func (c *Client) GetFilterColumns(ctx context.Context, id string) ([]FilterColum
 // SetFilterColumns sets the configured columns for a filter.
 func (c *Client) SetFilterColumns(ctx context.Context, id string, columns []string) error {
 	body := map[string]any{"columns": columns}
-	return c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+id+"/columns", nil, toJSONReader(body), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/filter/"+c.pathSegment(id)+"/columns", nil, toJSONReader(body), nil)
 }
 
 // ResetFilterColumns resets a filter's columns to defaults.
 func (c *Client) ResetFilterColumns(ctx context.Context, id string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+id+"/columns", nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+c.pathSegment(id)+"/columns", nil, nil, nil)
 }
 
 // GetDefaultShareScope fetches the default filter share scope.
@@ -242,7 +242,7 @@ func (c *Client) SetDefaultShareScope(ctx context.Context, payload map[string]an
 // ListFilterSharePermissions lists share permissions for a filter.
 func (c *Client) ListFilterSharePermissions(ctx context.Context, id string) ([]FilterSharePermission, error) {
 	var out []FilterSharePermission
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+id+"/permission", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+c.pathSegment(id)+"/permission", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -251,7 +251,7 @@ func (c *Client) ListFilterSharePermissions(ctx context.Context, id string) ([]F
 // GetFilterSharePermission fetches one filter share permission.
 func (c *Client) GetFilterSharePermission(ctx context.Context, id, permissionID string) (*FilterSharePermission, error) {
 	var out FilterSharePermission
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+id+"/permission/"+permissionID, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/filter/"+c.pathSegment(id)+"/permission/"+c.pathSegment(permissionID), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -260,7 +260,7 @@ func (c *Client) GetFilterSharePermission(ctx context.Context, id, permissionID 
 // AddFilterSharePermission adds a share permission to a filter.
 func (c *Client) AddFilterSharePermission(ctx context.Context, id string, payload map[string]any) (*FilterSharePermission, error) {
 	var out FilterSharePermission
-	if err := c.do(ctx, http.MethodPost, "/rest/api/3/filter/"+id+"/permission", nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPost, "/rest/api/3/filter/"+c.pathSegment(id)+"/permission", nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -268,7 +268,7 @@ func (c *Client) AddFilterSharePermission(ctx context.Context, id string, payloa
 
 // DeleteFilterSharePermission deletes one filter share permission.
 func (c *Client) DeleteFilterSharePermission(ctx context.Context, id, permissionID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+id+"/permission/"+permissionID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/filter/"+c.pathSegment(id)+"/permission/"+c.pathSegment(permissionID), nil, nil, nil)
 }
 
 // JQLParseResult summarizes the first query's validity and any parse errors.

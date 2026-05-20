@@ -34,12 +34,12 @@ func (c *Client) BulkCreateIssues(ctx context.Context, issues []map[string]any) 
 // EditIssue updates an issue via PUT /rest/api/3/issue/{idOrKey}.
 // payload can contain "fields" and/or "update" blocks.
 func (c *Client) EditIssue(ctx context.Context, idOrKey string, payload map[string]any) error {
-	return c.do(ctx, http.MethodPut, "/rest/api/3/issue/"+idOrKey, nil, toJSONReader(payload), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/issue/"+c.pathSegment(idOrKey), nil, toJSONReader(payload), nil)
 }
 
 // DeleteIssue deletes an issue via DELETE /rest/api/3/issue/{idOrKey}.
 func (c *Client) DeleteIssue(ctx context.Context, idOrKey string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+idOrKey, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+c.pathSegment(idOrKey), nil, nil, nil)
 }
 
 // BulkDeleteIssues deletes multiple issues via POST /rest/api/3/bulk/issues/delete.

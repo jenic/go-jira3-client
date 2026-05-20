@@ -86,7 +86,7 @@ func (c *Client) ListAttachments(ctx context.Context, idOrKey string) ([]Attachm
 	}
 	q := make(url.Values)
 	q.Set("fields", "attachment")
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey, q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey), q, nil, &out); err != nil {
 		return nil, err
 	}
 	return out.Fields.Attachments, nil
@@ -118,7 +118,7 @@ func (c *Client) UploadAttachment(ctx context.Context, idOrKey, name string, r i
 		"Accept":            "application/json",
 	}
 	var out []Attachment
-	if err := c.doWithHeaders(ctx, http.MethodPost, "/rest/api/3/issue/"+idOrKey+"/attachments", nil, pr, &out, headers); err != nil {
+	if err := c.doWithHeaders(ctx, http.MethodPost, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/attachments", nil, pr, &out, headers); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -127,7 +127,7 @@ func (c *Client) UploadAttachment(ctx context.Context, idOrKey, name string, r i
 // GetAttachment fetches attachment metadata by ID.
 func (c *Client) GetAttachment(ctx context.Context, id string) (*Attachment, error) {
 	var out Attachment
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/attachment/"+id, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/attachment/"+c.pathSegment(id), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -136,7 +136,7 @@ func (c *Client) GetAttachment(ctx context.Context, id string) (*Attachment, err
 // DownloadAttachment streams the content URL to w using the client's auth headers.
 // It performs a direct GET against the attachment content URL.
 func (c *Client) DownloadAttachment(ctx context.Context, contentURL string, w io.Writer) error {
-	safeURL, err := ValidateOutboundURL(contentURL, c.baseURL, c.opts.attachmentAllowHosts)
+	safeURL, err := validateOutboundURL(contentURL, c.baseURL, c.opts.attachmentAllowHosts, c.opts.allowInsecureAttach)
 	if err != nil {
 		return fmt.Errorf("download attachment blocked by host policy: %w", err)
 	}

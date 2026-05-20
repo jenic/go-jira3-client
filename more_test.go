@@ -404,6 +404,61 @@ func TestListComponents_PathEscapes(t *testing.T) {
 	}
 }
 
+func TestRequestPath_EscapesDynamicSegments(t *testing.T) {
+	tests := []struct {
+		name string
+		key  string
+		want string
+	}{
+		{name: "slash", key: "ABC/1", want: "/rest/api/3/issue/ABC%2F1"},
+		{name: "dotdot", key: "..", want: "/rest/api/3/issue/%2E%2E"},
+		{name: "encoded slash", key: "ABC%2F1", want: "/rest/api/3/issue/ABC%252F1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotPath := ""
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotPath = r.URL.EscapedPath()
+				_ = json.NewEncoder(w).Encode(map[string]any{"id": "1", "key": "ABC-1"})
+			})
+			ts := testutil.NewServer(t, handler)
+			defer ts.Close()
+			cl, err := NewClient(newTestConfig(ts.URL))
+			if err != nil {
+				t.Fatalf("client: %v", err)
+			}
+			if _, err := cl.GetIssue(context.Background(), tt.key, nil); err != nil {
+				t.Fatalf("get issue: %v", err)
+			}
+			if gotPath != tt.want {
+				t.Fatalf("path=%q want %q", gotPath, tt.want)
+			}
+		})
+	}
+}
+
+func TestRequestPath_UnsafeRawPathSegments(t *testing.T) {
+	gotPath := ""
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.EscapedPath()
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": "1", "key": "ABC-1"})
+	})
+	ts := testutil.NewServer(t, handler)
+	defer ts.Close()
+	cl, err := NewClient(newTestConfig(ts.URL, func(c *Config) {
+		c.UnsafeAllowRawPathSegments = true
+	}))
+	if err != nil {
+		t.Fatalf("client: %v", err)
+	}
+	if _, err := cl.GetIssue(context.Background(), "ABC/1", nil); err != nil {
+		t.Fatalf("get issue: %v", err)
+	}
+	if gotPath != "/rest/api/3/issue/ABC/1" {
+		t.Fatalf("path=%q", gotPath)
+	}
+}
+
 func TestToJSONReader_Nil(t *testing.T) {
 	if r := toJSONReader(nil); r != nil {
 		t.Fatalf("expected nil reader")

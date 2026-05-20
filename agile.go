@@ -207,7 +207,7 @@ func (c *Client) AgileIssueEstimation(ctx context.Context, boardID int64, issueI
 		FieldID string `json:"fieldId"`
 		Value   any    `json:"value"`
 	}
-	if err := c.do(ctx, http.MethodGet, "/rest/agile/1.0/issue/"+issueIDOrKey+"/estimation", q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/agile/1.0/issue/"+c.pathSegment(issueIDOrKey)+"/estimation", q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &IssueEstimation{FieldID: strings.TrimSpace(out.FieldID), Value: estimationValue(out.Value)}, nil
@@ -226,7 +226,7 @@ func (c *Client) AgileUpdateIssueEstimation(ctx context.Context, boardID int64, 
 		FieldID string `json:"fieldId"`
 		Value   any    `json:"value"`
 	}
-	if err := c.do(ctx, http.MethodPut, "/rest/agile/1.0/issue/"+issueIDOrKey+"/estimation", q, toJSONReader(body), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/agile/1.0/issue/"+c.pathSegment(issueIDOrKey)+"/estimation", q, toJSONReader(body), &out); err != nil {
 		return nil, err
 	}
 	return &IssueEstimation{FieldID: strings.TrimSpace(out.FieldID), Value: estimationValue(out.Value)}, nil

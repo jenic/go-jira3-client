@@ -30,7 +30,7 @@ type transitionsResp struct {
 // ListTransitions lists available transitions for an issue.
 func (c *Client) ListTransitions(ctx context.Context, idOrKey string) ([]Transition, error) {
 	var out transitionsResp
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey+"/transitions", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/transitions", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return out.Transitions, nil
@@ -47,7 +47,7 @@ func (c *Client) DoTransition(ctx context.Context, idOrKey, transitionID string,
 	if len(update) > 0 {
 		body["update"] = update
 	}
-	return c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+idOrKey+"/transitions", nil, toJSONReader(body), nil)
+	return c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/transitions", nil, toJSONReader(body), nil)
 }
 
 // BulkTransitionGroup represents a batch of issues to receive the same transition and optional payload.

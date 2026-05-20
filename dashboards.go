@@ -90,7 +90,7 @@ func (c *Client) SearchDashboards(ctx context.Context, p DashboardSearchParams) 
 // GetDashboard fetches a dashboard by ID.
 func (c *Client) GetDashboard(ctx context.Context, id string) (*Dashboard, error) {
 	var out Dashboard
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/dashboard/"+id, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/dashboard/"+c.pathSegment(id), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -108,7 +108,7 @@ func (c *Client) CreateDashboard(ctx context.Context, payload map[string]any) (*
 // UpdateDashboard updates a dashboard.
 func (c *Client) UpdateDashboard(ctx context.Context, id string, payload map[string]any) (*Dashboard, error) {
 	var out Dashboard
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/dashboard/"+id, nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/dashboard/"+c.pathSegment(id), nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -117,7 +117,7 @@ func (c *Client) UpdateDashboard(ctx context.Context, id string, payload map[str
 // CopyDashboard copies a dashboard.
 func (c *Client) CopyDashboard(ctx context.Context, id string, payload map[string]any) (*Dashboard, error) {
 	var out Dashboard
-	if err := c.do(ctx, http.MethodPost, "/rest/api/3/dashboard/"+id+"/copy", nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPost, "/rest/api/3/dashboard/"+c.pathSegment(id)+"/copy", nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -125,7 +125,7 @@ func (c *Client) CopyDashboard(ctx context.Context, id string, payload map[strin
 
 // DeleteDashboard deletes a dashboard.
 func (c *Client) DeleteDashboard(ctx context.Context, id string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/dashboard/"+id, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/dashboard/"+c.pathSegment(id), nil, nil, nil)
 }
 
 // BulkEditDashboards edits dashboards in bulk.
@@ -151,7 +151,7 @@ func (c *Client) ListDashboardGadgets(ctx context.Context, dashboardID string) (
 		// Gadgets contains dashboard gadget entries.
 		Gadgets []Gadget `json:"gadgets"`
 	}
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/dashboard/"+dashboardID+"/gadget", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/dashboard/"+c.pathSegment(dashboardID)+"/gadget", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return out.Gadgets, nil
@@ -160,7 +160,7 @@ func (c *Client) ListDashboardGadgets(ctx context.Context, dashboardID string) (
 // AddDashboardGadget adds a gadget to a dashboard.
 func (c *Client) AddDashboardGadget(ctx context.Context, dashboardID string, payload map[string]any) (*Gadget, error) {
 	var out Gadget
-	if err := c.do(ctx, http.MethodPost, "/rest/api/3/dashboard/"+dashboardID+"/gadget", nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPost, "/rest/api/3/dashboard/"+c.pathSegment(dashboardID)+"/gadget", nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -169,7 +169,7 @@ func (c *Client) AddDashboardGadget(ctx context.Context, dashboardID string, pay
 // UpdateDashboardGadget updates a gadget on a dashboard.
 func (c *Client) UpdateDashboardGadget(ctx context.Context, dashboardID, gadgetID string, payload map[string]any) (*Gadget, error) {
 	var out Gadget
-	if err := c.do(ctx, http.MethodPut, "/rest/api/3/dashboard/"+dashboardID+"/gadget/"+gadgetID, nil, toJSONReader(payload), &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/rest/api/3/dashboard/"+c.pathSegment(dashboardID)+"/gadget/"+c.pathSegment(gadgetID), nil, toJSONReader(payload), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -177,13 +177,13 @@ func (c *Client) UpdateDashboardGadget(ctx context.Context, dashboardID, gadgetI
 
 // RemoveDashboardGadget removes a gadget from a dashboard.
 func (c *Client) RemoveDashboardGadget(ctx context.Context, dashboardID, gadgetID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/dashboard/"+dashboardID+"/gadget/"+gadgetID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/dashboard/"+c.pathSegment(dashboardID)+"/gadget/"+c.pathSegment(gadgetID), nil, nil, nil)
 }
 
 // ListDashboardItemPropertyKeys lists property keys for a dashboard item.
 func (c *Client) ListDashboardItemPropertyKeys(ctx context.Context, dashboardID, itemID string) (*PropertyKeys, error) {
 	var out PropertyKeys
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/dashboard/"+dashboardID+"/items/"+itemID+"/properties", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/dashboard/"+c.pathSegment(dashboardID)+"/items/"+c.pathSegment(itemID)+"/properties", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -192,7 +192,7 @@ func (c *Client) ListDashboardItemPropertyKeys(ctx context.Context, dashboardID,
 // GetDashboardItemProperty fetches a dashboard item property.
 func (c *Client) GetDashboardItemProperty(ctx context.Context, dashboardID, itemID, propertyKey string) (*EntityProperty, error) {
 	var out EntityProperty
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/dashboard/"+dashboardID+"/items/"+itemID+"/properties/"+propertyKey, nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/dashboard/"+c.pathSegment(dashboardID)+"/items/"+c.pathSegment(itemID)+"/properties/"+c.pathSegment(propertyKey), nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -200,10 +200,10 @@ func (c *Client) GetDashboardItemProperty(ctx context.Context, dashboardID, item
 
 // SetDashboardItemProperty sets a dashboard item property value.
 func (c *Client) SetDashboardItemProperty(ctx context.Context, dashboardID, itemID, propertyKey string, value any) error {
-	return c.do(ctx, http.MethodPut, "/rest/api/3/dashboard/"+dashboardID+"/items/"+itemID+"/properties/"+propertyKey, nil, toJSONValueReader(value), nil)
+	return c.do(ctx, http.MethodPut, "/rest/api/3/dashboard/"+c.pathSegment(dashboardID)+"/items/"+c.pathSegment(itemID)+"/properties/"+c.pathSegment(propertyKey), nil, toJSONValueReader(value), nil)
 }
 
 // DeleteDashboardItemProperty removes a dashboard item property.
 func (c *Client) DeleteDashboardItemProperty(ctx context.Context, dashboardID, itemID, propertyKey string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/dashboard/"+dashboardID+"/items/"+itemID+"/properties/"+propertyKey, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/dashboard/"+c.pathSegment(dashboardID)+"/items/"+c.pathSegment(itemID)+"/properties/"+c.pathSegment(propertyKey), nil, nil, nil)
 }

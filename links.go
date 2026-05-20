@@ -52,7 +52,7 @@ func (c *Client) GetIssueLinks(ctx context.Context, key string) (*IssueLinks, er
 	var out IssueLinks
 	q := url.Values{}
 	q.Set("fields", "issuelinks")
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+key, q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(key), q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -60,5 +60,5 @@ func (c *Client) GetIssueLinks(ctx context.Context, key string) (*IssueLinks, er
 
 // DeleteIssueLink removes a link by its link ID.
 func (c *Client) DeleteIssueLink(ctx context.Context, linkID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issueLink/"+linkID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issueLink/"+c.pathSegment(linkID), nil, nil, nil)
 }

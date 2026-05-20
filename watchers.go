@@ -30,7 +30,7 @@ type Watchers struct {
 // GetWatchers returns watcher details for an issue.
 func (c *Client) GetWatchers(ctx context.Context, idOrKey string) (*Watchers, error) {
 	var out Watchers
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey+"/watchers", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/watchers", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -39,12 +39,12 @@ func (c *Client) GetWatchers(ctx context.Context, idOrKey string) (*Watchers, er
 // AddWatcher requires a JSON string body containing the accountId.
 func (c *Client) AddWatcher(ctx context.Context, idOrKey, accountId string) error {
 	b, _ := json.Marshal(accountId)
-	return c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+idOrKey+"/watchers", nil, strings.NewReader(string(b)), nil)
+	return c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/watchers", nil, strings.NewReader(string(b)), nil)
 }
 
 // RemoveWatcher removes a user from an issue's watchers.
 func (c *Client) RemoveWatcher(ctx context.Context, idOrKey, accountId string) error {
 	q := url.Values{}
 	q.Set("accountId", accountId)
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+idOrKey+"/watchers", q, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/watchers", q, nil, nil)
 }

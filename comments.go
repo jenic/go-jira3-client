@@ -49,7 +49,7 @@ func (c *Client) ListComments(ctx context.Context, idOrKey string, startAt, maxR
 		q.Set("maxResults", strconv.Itoa(maxResults))
 	}
 	var out CommentList
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey+"/comment", q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/comment", q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -58,7 +58,7 @@ func (c *Client) ListComments(ctx context.Context, idOrKey string, startAt, maxR
 // AddComment posts a new comment. The body is expected as Atlassian Document Format (ADF) structure.
 func (c *Client) AddComment(ctx context.Context, idOrKey string, adf map[string]any) (*Comment, error) {
 	var out Comment
-	if err := c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+idOrKey+"/comment", nil, toJSONReader(map[string]any{"body": adf}), &out); err != nil {
+	if err := c.do(ctx, http.MethodPost, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/comment", nil, toJSONReader(map[string]any{"body": adf}), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -66,7 +66,7 @@ func (c *Client) AddComment(ctx context.Context, idOrKey string, adf map[string]
 
 // DeleteComment removes a comment from an issue.
 func (c *Client) DeleteComment(ctx context.Context, idOrKey, commentID string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+idOrKey+"/comment/"+commentID, nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/issue/"+c.pathSegment(idOrKey)+"/comment/"+c.pathSegment(commentID), nil, nil, nil)
 }
 
 // BuildADFParagraph creates a basic ADF document from plain text.

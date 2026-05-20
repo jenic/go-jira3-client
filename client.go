@@ -58,6 +58,10 @@ type Config struct {
 	Retries int
 	// AttachmentAllowHosts extends the host allowlist used by DownloadAttachment.
 	AttachmentAllowHosts []string
+	// UnsafeAllowRawPathSegments preserves legacy raw path segment handling. By default caller-supplied path segments are escaped.
+	UnsafeAllowRawPathSegments bool
+	// AllowInsecureAttachmentDownloads permits HTTP attachment downloads even when BaseURL uses HTTPS.
+	AllowInsecureAttachmentDownloads bool
 	// BeginRequest is an optional hook invoked around each request attempt, typically for progress or tracing.
 	BeginRequest func() func()
 }
@@ -66,6 +70,8 @@ type options struct {
 	maxResults           int
 	retries              int
 	attachmentAllowHosts []string
+	unsafeRawPath        bool
+	allowInsecureAttach  bool
 }
 
 const modulePath = "github.com/jenic/go-jira3-client"
@@ -130,6 +136,8 @@ func NewClient(cfg Config) (*Client, error) {
 			maxResults:           cfg.MaxResults,
 			retries:              cfg.Retries,
 			attachmentAllowHosts: append([]string{}, cfg.AttachmentAllowHosts...),
+			unsafeRawPath:        cfg.UnsafeAllowRawPathSegments,
+			allowInsecureAttach:  cfg.AllowInsecureAttachmentDownloads,
 		},
 	}, nil
 }
@@ -164,7 +172,12 @@ func (c *Client) doWithRetry(ctx context.Context, method, p string, q url.Values
 	if err != nil {
 		return err
 	}
-	u.Path = path.Join(u.Path, p)
+	if c.opts.unsafeRawPath {
+		u.Path = path.Join(u.Path, p)
+		u.RawPath = ""
+	} else {
+		u.Path, u.RawPath = escapedURLPath(u.EscapedPath(), p)
+	}
 	if len(q) > 0 {
 		u.RawQuery = q.Encode()
 	}
@@ -200,6 +213,44 @@ func (c *Client) doWithRetry(ctx context.Context, method, p string, q url.Values
 		}
 	}
 	return lastErr
+}
+
+// pathSegment returns a URL path segment using the client's path safety policy.
+func (c *Client) pathSegment(value string) string {
+	if c.opts.unsafeRawPath {
+		return value
+	}
+	switch value {
+	case ".":
+		return "%2E"
+	case "..":
+		return "%2E%2E"
+	}
+	return url.PathEscape(value)
+}
+
+// escapedURLPath joins an escaped base path with an escaped request path.
+func escapedURLPath(basePath, requestPath string) (string, string) {
+	basePath = strings.TrimRight(basePath, "/")
+	requestPath = strings.TrimLeft(requestPath, "/")
+
+	raw := "/" + requestPath
+	if basePath != "" {
+		if requestPath == "" {
+			raw = basePath
+		} else {
+			raw = basePath + "/" + requestPath
+		}
+	}
+	if raw == "" {
+		raw = "/"
+	}
+
+	decoded, err := url.PathUnescape(raw)
+	if err != nil || decoded == raw {
+		return raw, ""
+	}
+	return decoded, raw
 }
 
 // doOnce performs a single HTTP round trip and decodes the response into v when provided.
@@ -594,7 +645,7 @@ func (c *Client) SearchProjects(ctx context.Context, p ProjectsSearchParams) ([]
 func (c *Client) GetProjectByKeyOrID(ctx context.Context, keyOrID string) (*Project, error) {
 	// Prefer direct GET which accepts idOrKey
 	var out Project
-	path := "/rest/api/3/project/" + url.PathEscape(keyOrID)
+	path := "/rest/api/3/project/" + c.pathSegment(keyOrID)
 	if err := c.do(ctx, http.MethodGet, path, nil, nil, &out); err != nil {
 		return nil, err
 	}

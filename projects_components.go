@@ -3,7 +3,6 @@ package jira
 import (
 	"context"
 	"net/http"
-	"net/url"
 )
 
 // Project component helpers in this file cover listing, creation, and deletion of components.
@@ -21,7 +20,7 @@ type Component struct {
 // ListComponents returns components for a project.
 func (c *Client) ListComponents(ctx context.Context, projectIdOrKey string) ([]Component, error) {
 	var out []Component
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/project/"+url.PathEscape(projectIdOrKey)+"/components", nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/project/"+c.pathSegment(projectIdOrKey)+"/components", nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -40,5 +39,5 @@ func (c *Client) CreateComponent(ctx context.Context, name string, projectKey st
 
 // DeleteComponent removes a component by id.
 func (c *Client) DeleteComponent(ctx context.Context, id string) error {
-	return c.do(ctx, http.MethodDelete, "/rest/api/3/component/"+url.PathEscape(id), nil, nil, nil)
+	return c.do(ctx, http.MethodDelete, "/rest/api/3/component/"+c.pathSegment(id), nil, nil, nil)
 }

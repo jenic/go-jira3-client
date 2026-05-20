@@ -19,3 +19,12 @@ func TestValidateOutboundURL_Allowlist(t *testing.T) {
 		t.Fatalf("wildcard allowlist host should be allowed: %v", err)
 	}
 }
+
+func TestValidateOutboundURL_BlocksHTTPSDowngrade(t *testing.T) {
+	if _, err := ValidateOutboundURL("http://api.example.com/file", "https://api.example.com", nil); err == nil {
+		t.Fatalf("HTTP URL should be blocked for HTTPS base URL")
+	}
+	if _, err := ValidateOutboundURL("http://api.example.com/file", "http://api.example.com", nil); err != nil {
+		t.Fatalf("HTTP URL should be allowed for HTTP base URL: %v", err)
+	}
+}

@@ -150,3 +150,79 @@ func TestDownloadAttachment_HostAllowlist(t *testing.T) {
 		t.Fatalf("allowlisted download should succeed: %v", err)
 	}
 }
+
+func TestDownloadAttachment_BlocksHTTPSDowngrade(t *testing.T) {
+	requests := 0
+	target := testutil.NewServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		_, _ = io.WriteString(w, "unexpected")
+	}))
+	defer target.Close()
+	targetURL, err := url.Parse(target.URL)
+	if err != nil {
+		t.Fatalf("parse target URL: %v", err)
+	}
+
+	cl, err := NewClient(newTestConfig("https://" + targetURL.Host))
+	if err != nil {
+		t.Fatalf("client: %v", err)
+	}
+	if err := cl.DownloadAttachment(context.Background(), target.URL, io.Discard); err == nil {
+		t.Fatalf("expected HTTPS downgrade to be blocked")
+	}
+	if requests != 0 {
+		t.Fatalf("download made %d requests before blocking", requests)
+	}
+}
+
+func TestDownloadAttachment_AllowlistDoesNotBypassDowngradeBlock(t *testing.T) {
+	requests := 0
+	target := testutil.NewServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		_, _ = io.WriteString(w, "unexpected")
+	}))
+	defer target.Close()
+	targetURL, err := url.Parse(target.URL)
+	if err != nil {
+		t.Fatalf("parse target URL: %v", err)
+	}
+
+	cl, err := NewClient(newTestConfig("https://jira.example", func(c *Config) {
+		c.AttachmentAllowHosts = []string{targetURL.Hostname()}
+	}))
+	if err != nil {
+		t.Fatalf("client: %v", err)
+	}
+	if err := cl.DownloadAttachment(context.Background(), target.URL, io.Discard); err == nil {
+		t.Fatalf("expected allowlist not to bypass HTTPS downgrade block")
+	}
+	if requests != 0 {
+		t.Fatalf("download made %d requests before blocking", requests)
+	}
+}
+
+func TestDownloadAttachment_AllowInsecureDowngradeOverride(t *testing.T) {
+	requests := 0
+	target := testutil.NewServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		_, _ = io.WriteString(w, "ok")
+	}))
+	defer target.Close()
+	targetURL, err := url.Parse(target.URL)
+	if err != nil {
+		t.Fatalf("parse target URL: %v", err)
+	}
+
+	cl, err := NewClient(newTestConfig("https://"+targetURL.Host, func(c *Config) {
+		c.AllowInsecureAttachmentDownloads = true
+	}))
+	if err != nil {
+		t.Fatalf("client: %v", err)
+	}
+	if err := cl.DownloadAttachment(context.Background(), target.URL, io.Discard); err != nil {
+		t.Fatalf("expected explicit override to permit download: %v", err)
+	}
+	if requests != 1 {
+		t.Fatalf("requests=%d want 1", requests)
+	}
+}

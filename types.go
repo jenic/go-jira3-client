@@ -40,7 +40,7 @@ func (c *Client) GetIssue(ctx context.Context, idOrKey string, fields []string) 
 		q.Set("fields", strings.Join(fields, ","))
 	}
 	var out Issue
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey, q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey), q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -66,7 +66,7 @@ func (c *Client) GetIssueRaw(ctx context.Context, idOrKey string, fields []strin
 		q.Set("fields", strings.Join(fields, ","))
 	}
 	var out RawIssue
-	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+idOrKey, q, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/rest/api/3/issue/"+c.pathSegment(idOrKey), q, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
