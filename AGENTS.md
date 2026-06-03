@@ -14,12 +14,12 @@
 - Prefer these `make` targets over invoking `go` directly.
 - If you must run `go` manually, you MUST set `GOCACHE` and `GOMODCACHE` to local directories such as `.gocache` and `.gomodcache`.
 
-### Toolchain Pinning
-- `go.mod` pins both the Go language version and toolchain. Keep local verification aligned with the pinned toolchain.
-- The Makefile uses `GOTOOLCHAIN=local`; do not silently rely on toolchain auto-downloads during normal verification.
+### Toolchain Selection
+- `go.mod` pins the minimum Go version. Keep local verification aligned with that required version.
+- The Makefile uses `GOTOOLCHAIN=auto` so Go can select a toolchain that satisfies the module requirement.
 
 ## Coding Style & Naming Conventions
-- Language: Go 1.24+. Use `go fmt`.
+- Language: Go 1.26.4+. Use `go fmt`.
 - Indentation: tabs as produced by `gofmt`.
 - Names: packages lowercase, exported identifiers in CamelCase, avoid stutter (`jira.Client`, not `jira.JiraClient`).
 - Import grouping: standard library first, then external or module imports.
