@@ -145,6 +145,27 @@ deduplication, name resolution, and partial-application reporting belong in the
 consumer. See the runnable project-role example in the package tests and the
 [Jira role-actor reference](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-project-role-actors/).
 
+### Paged User Lookup
+
+`SearchUsersPage(ctx, query, startAt, maxResults)` returns one page of active
+users matching an email or display-name query. It does not guess whether the
+query is an account ID, choose a match, or change existing `SearchUsers` and
+`ResolveAccountID` behavior.
+
+Iterate with a page size of 50, increasing `startAt` by 50 until a page contains
+fewer than 50 users. Check every error. Jira restricts this endpoint to the first
+1000 matches: if a full final page reaches that ceiling, reject the search as
+incomplete and ask for a narrower query or an explicit account ID. The helper
+rejects page requests outside that window, including requests straddling its end.
+It also rejects blank queries, negative offsets, and nonpositive page sizes.
+
+Email addresses may be hidden by privacy settings, and callers without Browse
+users and groups permission may receive empty results. Do not interpret an
+empty result as proof that an account does not exist. Consumers should resolve
+ambiguity only after reading all available pages. See the runnable
+`ExampleClient_SearchUsersPage` in the tests and the
+[Jira user-search reference](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-user-search/).
+
 ### Issue Search
 
 Use typed search when the fields you need are modeled by the library:
