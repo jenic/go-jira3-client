@@ -95,7 +95,9 @@ publish: publish-check pin-actions tidy test
 	@tag_message_file="$$(mktemp)"; \
 	trap 'rm -f "$$tag_message_file"' EXIT HUP INT TERM; \
 	git-cliff --unreleased --tag "$(VERSION)" > "$$tag_message_file"; \
+	echo "Tagging $(VERSION)..."
 	git tag -s --cleanup=verbatim "$(VERSION)" -F "$$tag_message_file"
+	echo "Pushing $(VERSION) to origin..."
 	@git push origin $(VERSION)
 	@module_path="$$(awk '/^module / { print $$2; exit }' go.mod)"; \
 	GOPROXY=proxy.golang.org $(GOENV) go list -m "$$module_path@$(VERSION)"
