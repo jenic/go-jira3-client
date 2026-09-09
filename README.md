@@ -108,6 +108,43 @@ issueTypes, err := client.ProjectIssueTypes(ctx, 10000)
 
 Use `SearchProjects` when you want server-side filtering and paging controls.
 
+### Project Role Assignments
+
+```go
+roles, err := client.ListProjectRoleDetails(ctx, "ENG")
+role, err := client.GetProjectRole(ctx, "ENG", 10002)
+updated, err := client.AddProjectRoleActors(ctx, "ENG", 10002, jira.ProjectRoleActors{
+	Users:    []string{"account-id"},
+	GroupIDs: []string{"group-id"},
+})
+err = client.RemoveProjectRoleActor(ctx, "ENG", 10002, jira.ProjectRoleActorSelector{
+	AccountID: "account-id",
+})
+```
+
+Role discovery and actor lists are unpaginated. Discovery includes all roles
+returned for the project, including scoped roles; reads retain inactive actors.
+These are direct assignments, with groups represented as groups rather than
+expanded users. A role-actor ID identifies an assignment and must not be used as
+an account ID or group ID.
+
+`ProjectRoleDetails.Type` retains Jira's role classification (`DEFAULT`,
+`GUEST_ROLE`, or `AI_AGENT_ROLE`), including unknown future values. It is empty
+when Jira omits the field and is distinct from scope and actor types.
+
+Add uses POST and preserves existing assignments. `ProjectRoleActors.Groups`
+accepts exact group names, but cannot be combined with `GroupIDs`; stable group
+IDs are preferred. Removal selects exactly one account ID, group name, or group
+ID per call and accepts Jira's 204 response. Removing an assignment does not
+revoke access through other roles, groups, or project permissions.
+
+The caller needs the permissions required by Jira, normally Administer Projects
+for the project or Administer Jira. The library leaves role restrictions to Jira
+and returns transport/API errors to the caller. Confirmation, batching,
+deduplication, name resolution, and partial-application reporting belong in the
+consumer. See the runnable project-role example in the package tests and the
+[Jira role-actor reference](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-project-role-actors/).
+
 ### Issue Search
 
 Use typed search when the fields you need are modeled by the library:
